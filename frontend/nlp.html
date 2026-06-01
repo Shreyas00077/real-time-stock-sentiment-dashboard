@@ -1,0 +1,515 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sentiment Analyser — Gold Market</title>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=JetBrains+Mono:wght@300;400;600&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="bg-orb orb-1"></div>
+    <div class="bg-orb orb-2"></div>
+
+    <div class="container">
+
+        <!-- Header -->
+        <header>
+            <h1>SENTIMENT ANALYSER</h1>
+            <div class="subtitle">TextBlob NLP Engine · SQLite Storage</div>
+            <div class="status-bar">
+                <div class="status-item">
+                    <div class="status-dot"></div>
+                    <span>ENGINE READY</span>
+                </div>
+                <div class="status-item">
+                    <span id="nlp-record-count">Records: —</span>
+                </div>
+                <div class="status-item">
+                    <span id="nlp-avg-display">Avg Score: —</span>
+                </div>
+                <div class="status-item">
+                    <a href="/" class="nav-btn nav-btn-back">← Dashboard</a>
+                </div>
+                <div class="status-item">
+                    <a href="chart.html" class="nav-btn">📈 Price Chart</a>
+                </div>
+                <div class="status-item">
+                    <a href="alerts.html" class="nav-btn nav-btn-alerts">🔔 Alerts</a>
+                </div>
+                <div class="status-item">
+                    <a href="profile.html" class="nav-btn nav-btn-profile">👤 Profile</a>
+                </div>
+            </div>
+        </header>
+
+        <!-- Stats row -->
+        <div class="nlp-stats-row">
+            <div class="nlp-stat-card">
+                <div class="nlp-stat-icon">📰</div>
+                <div class="overview-value" id="stat-total">—</div>
+                <div class="overview-label">Total Analysed</div>
+            </div>
+            <div class="nlp-stat-card">
+                <div class="nlp-stat-icon">🟢</div>
+                <div class="overview-value sentiment-positive" id="stat-positive">—</div>
+                <div class="overview-label">Positive</div>
+            </div>
+            <div class="nlp-stat-card">
+                <div class="nlp-stat-icon">⚪</div>
+                <div class="overview-value sentiment-neutral" id="stat-neutral">—</div>
+                <div class="overview-label">Neutral</div>
+            </div>
+            <div class="nlp-stat-card">
+                <div class="nlp-stat-icon">🔴</div>
+                <div class="overview-value sentiment-negative" id="stat-negative">—</div>
+                <div class="overview-label">Negative</div>
+            </div>
+            <div class="nlp-stat-card">
+                <div class="nlp-stat-icon">🎯</div>
+                <div class="overview-value" id="stat-avg-score">—</div>
+                <div class="overview-label">Avg Score (24h)</div>
+            </div>
+        </div>
+
+        <!-- Two-column layout: Analyser + Donut chart -->
+        <div class="nlp-top-row">
+
+            <!-- Analyser input card -->
+            <div class="card nlp-input-card">
+                <div class="card-header">
+                    <div class="card-title">🧠 Analyse a Headline</div>
+                    <div class="card-badge">TextBlob · NLTK</div>
+                </div>
+
+                <div class="nlp-form">
+                    <div class="nlp-field">
+                        <label class="nlp-label">Source</label>
+                        <input id="nlp-source" type="text" class="nlp-input"
+                               placeholder="e.g. Bloomberg, Twitter, Reddit" />
+                    </div>
+                    <div class="nlp-field" style="flex:1;">
+                        <label class="nlp-label">Headline / Text</label>
+                        <input id="nlp-title" type="text" class="nlp-input"
+                               placeholder="Enter any news headline or social post..." />
+                    </div>
+                    <button id="nlp-btn" class="nlp-analyse-btn">ANALYSE</button>
+                </div>
+
+                <!-- Result display -->
+                <div id="nlp-result-box" class="nlp-result-box" style="display:none;">
+                    <div class="nlp-result-label" id="nlp-result-label">—</div>
+                    <div class="nlp-result-metrics">
+                        <div class="nlp-metric-pill">
+                            <span class="nlp-metric-key">Polarity</span>
+                            <span class="nlp-metric-val" id="res-polarity">—</span>
+                        </div>
+                        <div class="nlp-metric-pill">
+                            <span class="nlp-metric-key">Subjectivity</span>
+                            <span class="nlp-metric-val" id="res-subjectivity">—</span>
+                        </div>
+                        <div class="nlp-metric-pill">
+                            <span class="nlp-metric-key">Score</span>
+                            <span class="nlp-metric-val" id="res-score">—</span>
+                        </div>
+                        <div class="nlp-metric-pill">
+                            <span class="nlp-metric-key">Confidence</span>
+                            <span class="nlp-metric-val" id="res-confidence">—</span>
+                        </div>
+                        <div class="nlp-metric-pill">
+                            <span class="nlp-metric-key">Stored</span>
+                            <span class="nlp-metric-val" style="color:var(--accent-green);">SQLite ✅</span>
+                        </div>
+                    </div>
+                    <!-- Polarity bar -->
+                    <div class="nlp-polarity-bar-wrap">
+                        <span class="nlp-bar-label">−1</span>
+                        <div class="nlp-polarity-track">
+                            <div class="nlp-polarity-fill" id="polarity-fill"></div>
+                            <div class="nlp-polarity-marker" id="polarity-marker"></div>
+                        </div>
+                        <span class="nlp-bar-label">+1</span>
+                    </div>
+
+                    <!-- ── Model comparison table ── -->
+                    <div style="margin-top:1rem;">
+                        <div style="font-size:0.68rem;color:var(--text-secondary);text-transform:uppercase;letter-spacing:1px;font-family:'JetBrains Mono',monospace;margin-bottom:0.6rem;">Model Comparison</div>
+                        <div class="model-compare-grid" id="model-compare-grid">
+                            <!-- filled by JS -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Quick-fill example buttons -->
+                <div class="nlp-examples">
+                    <span class="nlp-examples-label">Try:</span>
+                    <button class="nlp-example-btn" data-src="Bloomberg"
+                        data-txt="Gold surges to record high as inflation fears mount">Bullish example</button>
+                    <button class="nlp-example-btn" data-src="CNBC"
+                        data-txt="Gold prices tumble amid strong dollar and rising yields">Bearish example</button>
+                    <button class="nlp-example-btn" data-src="Reuters"
+                        data-txt="Gold trades sideways as markets await Fed decision">Neutral example</button>
+                </div>
+            </div>
+
+            <!-- Donut chart card -->
+            <div class="card nlp-donut-card">
+                <div class="card-header">
+                    <div class="card-title">Sentiment Breakdown</div>
+                    <div class="card-badge" id="donut-badge">All Records</div>
+                </div>
+                <div class="nlp-donut-wrap">
+                    <canvas id="sentimentDonut"></canvas>
+                    <div class="nlp-donut-center">
+                        <div class="nlp-donut-pct" id="donut-pct">—</div>
+                        <div class="nlp-donut-sub">Positive</div>
+                    </div>
+                </div>
+                <div class="nlp-donut-legend">
+                    <span class="combo-legend-dot" style="background:#00ff88;"></span><span>Positive</span>
+                    <span class="combo-legend-dot" style="background:#8b95a5; margin-left:1rem;"></span><span>Neutral</span>
+                    <span class="combo-legend-dot" style="background:#ff4757; margin-left:1rem;"></span><span>Negative</span>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- Score history line chart -->
+        <div class="card" style="margin-bottom:1.5rem;">
+            <div class="card-header">
+                <div class="card-title">Sentiment Score History</div>
+                <div class="card-badge">Last 20 Records</div>
+            </div>
+            <div style="position:relative; height:220px;">
+                <canvas id="scoreHistory"></canvas>
+            </div>
+        </div>
+
+        <!-- Full DB results table -->
+        <div class="card" style="margin-bottom:2rem;">
+            <div class="card-header">
+                <div class="card-title">Recent NLP Results from DB</div>
+                <div style="display:flex; gap:0.75rem; align-items:center; flex-wrap:wrap;">
+                    <!-- Filter buttons -->
+                    <button class="nlp-filter-btn active" data-filter="all">All</button>
+                    <button class="nlp-filter-btn" data-filter="positive">Positive</button>
+                    <button class="nlp-filter-btn" data-filter="neutral">Neutral</button>
+                    <button class="nlp-filter-btn" data-filter="negative">Negative</button>
+                    <div class="card-badge" id="db-count-badge">— records</div>
+                </div>
+            </div>
+            <div id="nlp-news-feed" class="news-feed" style="max-height:520px;"></div>
+        </div>
+
+    </div>
+
+    <script>
+        // ── State ─────────────────────────────────────────────────────
+        let allRecords  = [];
+        let activeFilter = 'all';
+
+        // ── Donut chart ───────────────────────────────────────────────
+        const donutChart = new Chart(
+            document.getElementById('sentimentDonut').getContext('2d'),
+            {
+                type: 'doughnut',
+                data: {
+                    labels: ['Positive', 'Neutral', 'Negative'],
+                    datasets: [{
+                        data: [1, 1, 1],
+                        backgroundColor: ['rgba(0,255,136,0.8)', 'rgba(139,149,165,0.7)', 'rgba(255,71,87,0.8)'],
+                        borderColor:     ['#00ff88', '#8b95a5', '#ff4757'],
+                        borderWidth: 2,
+                        hoverOffset: 8,
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    cutout: '72%',
+                    animation: { duration: 600, easing: 'easeOutQuart' },
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            backgroundColor: 'rgba(10,14,20,0.95)',
+                            titleColor: '#FFD700', bodyColor: '#e0e6ed',
+                            borderColor: 'rgba(255,215,0,0.3)', borderWidth: 1, padding: 12,
+                            titleFont: { family: 'Orbitron', size: 11 },
+                            bodyFont:  { family: 'JetBrains Mono', size: 11 },
+                            callbacks: { label: ctx => ` ${ctx.label}: ${ctx.parsed}` }
+                        }
+                    }
+                }
+            }
+        );
+
+        // ── Score history line chart ──────────────────────────────────
+        const historyChart = new Chart(
+            document.getElementById('scoreHistory').getContext('2d'),
+            {
+                type: 'line',
+                data: { labels: [], datasets: [{
+                    label: 'Sentiment Score',
+                    data: [],
+                    borderColor: '#FFD700',
+                    backgroundColor: 'rgba(255,215,0,0.08)',
+                    borderWidth: 2, fill: true, tension: 0.4,
+                    pointRadius: 4, pointBackgroundColor: '#FFD700',
+                    pointHoverRadius: 6,
+                }]},
+                options: {
+                    responsive: true, maintainAspectRatio: false,
+                    animation: { duration: 500 },
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            backgroundColor: 'rgba(10,14,20,0.95)',
+                            titleColor: '#FFD700', bodyColor: '#e0e6ed',
+                            borderColor: 'rgba(255,215,0,0.3)', borderWidth: 1, padding: 10,
+                            titleFont: { family: 'Orbitron', size: 11 },
+                            bodyFont:  { family: 'JetBrains Mono', size: 11 },
+                            callbacks: {
+                                title: items => items[0].label,
+                                label: ctx => ` Score: ${ctx.parsed.y}%`
+                            }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            grid: { color: 'rgba(255,215,0,0.05)', drawBorder: false },
+                            ticks: { color: '#8b95a5', font: { family: 'JetBrains Mono', size: 9 }, maxTicksLimit: 10 }
+                        },
+                        y: {
+                            min: 0, max: 100,
+                            grid: { color: 'rgba(255,215,0,0.05)', drawBorder: false },
+                            ticks: { color: '#FFD700', font: { family: 'JetBrains Mono', size: 10 }, callback: v => v + '%' }
+                        }
+                    }
+                }
+            }
+        );
+
+        // ── Render news feed ──────────────────────────────────────────
+        function renderFeed(records) {
+            const feed = document.getElementById('nlp-news-feed');
+            const filtered = activeFilter === 'all'
+                ? records
+                : records.filter(r => r.sentiment_label === activeFilter);
+
+            document.getElementById('db-count-badge').textContent =
+                `${filtered.length} record${filtered.length !== 1 ? 's' : ''}`;
+
+            if (!filtered.length) {
+                feed.innerHTML = `<div style="color:var(--text-secondary);padding:1rem;text-align:center;">
+                    No ${activeFilter === 'all' ? '' : activeFilter + ' '}records yet.</div>`;
+                return;
+            }
+
+            feed.innerHTML = filtered.map(row => {
+                const cls   = row.sentiment_label === 'positive' ? 'sentiment-positive'
+                            : row.sentiment_label === 'negative' ? 'sentiment-negative'
+                            : 'sentiment-neutral';
+                const bar   = Math.round(row.sentiment_score);
+                const barClr = row.sentiment_label === 'positive' ? '#00ff88'
+                             : row.sentiment_label === 'negative' ? '#ff4757' : '#8b95a5';
+                const ts    = new Date(row.created_at).toLocaleString();
+                return `
+                <div class="nlp-db-row">
+                    <div class="nlp-db-row-top">
+                        <span class="nlp-db-title">${row.title}</span>
+                        <span class="news-sentiment ${cls}">
+                            ${row.sentiment_label.charAt(0).toUpperCase() + row.sentiment_label.slice(1)}
+                            &nbsp;${row.sentiment_score}%
+                        </span>
+                    </div>
+                    <div class="nlp-db-row-meta">
+                        <span class="nlp-db-source">${row.source}</span>
+                        <span>Polarity: <b>${row.polarity}</b></span>
+                        <span>Subjectivity: <b>${row.subjectivity}</b></span>
+                        <span style="color:var(--text-secondary);">${ts}</span>
+                    </div>
+                    <div class="nlp-score-bar-track">
+                        <div class="nlp-score-bar-fill" style="width:${bar}%; background:${barClr};"></div>
+                    </div>
+                </div>`;
+            }).join('');
+        }
+
+        // ── Update all stats + charts from records ────────────────────
+        function updateDashboard(records) {
+            const pos  = records.filter(r => r.sentiment_label === 'positive').length;
+            const neu  = records.filter(r => r.sentiment_label === 'neutral').length;
+            const neg  = records.filter(r => r.sentiment_label === 'negative').length;
+            const total = records.length;
+            const avgScore = total
+                ? Math.round(records.reduce((s, r) => s + r.sentiment_score, 0) / total)
+                : 0;
+
+            // Stat cards
+            document.getElementById('stat-total').textContent    = total;
+            document.getElementById('stat-positive').textContent = pos;
+            document.getElementById('stat-neutral').textContent  = neu;
+            document.getElementById('stat-negative').textContent = neg;
+            document.getElementById('stat-avg-score').textContent = avgScore + '%';
+            document.getElementById('nlp-record-count').textContent = `Records: ${total}`;
+            document.getElementById('nlp-avg-display').textContent  = `Avg Score: ${avgScore}%`;
+
+            // Donut
+            donutChart.data.datasets[0].data = [pos || 0, neu || 0, neg || 0];
+            donutChart.update();
+            const posPct = total ? Math.round((pos / total) * 100) : 0;
+            document.getElementById('donut-pct').textContent = posPct + '%';
+            document.getElementById('donut-badge').textContent = `${total} Records`;
+
+            // History line (last 20, oldest first)
+            const last20 = [...records].reverse().slice(0, 20).reverse();
+            historyChart.data.labels = last20.map((r, i) => `#${records.length - last20.length + i + 1}`);
+            historyChart.data.datasets[0].data = last20.map(r => r.sentiment_score);
+            // Colour each point
+            historyChart.data.datasets[0].pointBackgroundColor = last20.map(r =>
+                r.sentiment_label === 'positive' ? '#00ff88' :
+                r.sentiment_label === 'negative' ? '#ff4757' : '#8b95a5'
+            );
+            historyChart.update();
+
+            renderFeed(records);
+        }
+
+        // ── Load from API ─────────────────────────────────────────────
+        async function loadRecords() {
+            try {
+                const res  = await fetch('/api/news?limit=100');
+                allRecords = await res.json();
+                updateDashboard(allRecords);
+            } catch (e) { console.warn('[NLP page] loadRecords failed:', e.message); }
+        }
+
+        // ── Analyse button ────────────────────────────────────────────
+        async function runAnalysis() {
+            const source = document.getElementById('nlp-source').value.trim() || 'Manual';
+            const title  = document.getElementById('nlp-title').value.trim();
+            const btn    = document.getElementById('nlp-btn');
+
+            if (!title) {
+                document.getElementById('nlp-result-box').style.display = 'none';
+                document.getElementById('nlp-title').focus();
+                return;
+            }
+
+            btn.textContent = 'ANALYSING…';
+            btn.disabled = true;
+
+            try {
+                const res  = await fetch('/api/analyse', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ source, title })
+                });
+                const data = await res.json();
+
+                // Show result box
+                const box = document.getElementById('nlp-result-box');
+                box.style.display = 'block';
+
+                const labelEl = document.getElementById('nlp-result-label');
+                const color   = data.sentiment_label === 'positive' ? 'var(--accent-green)'
+                              : data.sentiment_label === 'negative' ? 'var(--accent-red)'
+                              : 'var(--text-secondary)';
+                labelEl.textContent = data.summary;
+                labelEl.style.color = color;
+
+                document.getElementById('res-polarity').textContent    = data.polarity;
+                document.getElementById('res-subjectivity').textContent = data.subjectivity;
+                document.getElementById('res-score').textContent        = data.sentiment_score + '%';
+                document.getElementById('res-confidence').textContent   = data.confidence
+                    ? Math.round(data.confidence * 100) + '%' : '—';
+
+                // Polarity bar: map -1..+1 → 0..100%
+                const pct = ((data.polarity + 1) / 2) * 100;
+                document.getElementById('polarity-fill').style.width      = pct + '%';
+                document.getElementById('polarity-fill').style.background = color;
+                document.getElementById('polarity-marker').style.left     = pct + '%';
+
+                // Model comparison grid
+                if (data.models) renderModelComparison(data.models);
+
+                document.getElementById('nlp-title').value = '';
+                await loadRecords();
+            } catch (e) {
+                alert('❌ Error: ' + e.message);
+            } finally {
+                btn.textContent = 'ANALYSE';
+                btn.disabled = false;
+            }
+        }
+
+        function renderModelComparison(models) {
+            const grid = document.getElementById('model-compare-grid');
+            if (!grid) return;
+            const modelList = [
+                { key: 'textblob', icon: '📝', name: 'TextBlob',  desc: 'Lexicon-based' },
+                { key: 'vader',    icon: '⚡', name: 'VADER',     desc: 'Social/Financial' },
+                { key: 'pattern',  icon: '🔤', name: 'Pattern',   desc: 'Linguistic' },
+                { key: 'ensemble', icon: '🎯', name: 'Ensemble',  desc: 'Weighted avg', highlight: true },
+            ];
+            grid.innerHTML = modelList.map(m => {
+                const d = models[m.key];
+                if (!d) return '';
+                const cls   = d.label === 'positive' ? 'sentiment-positive'
+                            : d.label === 'negative' ? 'sentiment-negative' : 'sentiment-neutral';
+                const barW  = ((d.polarity + 1) / 2) * 100;
+                const barC  = d.label === 'positive' ? '#00ff88' : d.label === 'negative' ? '#ff4757' : '#8b95a5';
+                const conf  = d.confidence ? Math.round(d.confidence * 100) + '%' : '—';
+                const agree = d.agreement  ? ` · ${Math.round(d.agreement * 100)}% agree` : '';
+                return `
+                <div class="model-card ${m.highlight ? 'model-card--highlight' : ''}">
+                    <div class="model-card-header">
+                        <span class="model-icon">${m.icon}</span>
+                        <span class="model-name">${m.name}</span>
+                        <span class="model-desc">${m.desc}</span>
+                        <span class="model-label ${cls}">${d.label.charAt(0).toUpperCase()+d.label.slice(1)}</span>
+                    </div>
+                    <div class="model-metrics">
+                        <span>Score: <b>${d.score}%</b></span>
+                        <span>Polarity: <b>${d.polarity}</b></span>
+                        <span>Confidence: <b>${conf}${agree}</b></span>
+                    </div>
+                    <div class="nlp-score-bar-track" style="margin-top:0.4rem;">
+                        <div class="nlp-score-bar-fill" style="width:${barW}%;background:${barC};"></div>
+                    </div>
+                </div>`;
+            }).join('');
+        }
+
+        document.getElementById('nlp-btn').addEventListener('click', runAnalysis);
+        document.getElementById('nlp-title').addEventListener('keydown', e => {
+            if (e.key === 'Enter') runAnalysis();
+        });
+
+        // ── Example buttons ───────────────────────────────────────────
+        document.querySelectorAll('.nlp-example-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.getElementById('nlp-source').value = btn.dataset.src;
+                document.getElementById('nlp-title').value  = btn.dataset.txt;
+                document.getElementById('nlp-title').focus();
+            });
+        });
+
+        // ── Filter buttons ────────────────────────────────────────────
+        document.querySelectorAll('.nlp-filter-btn').forEach(btn => {
+            btn.addEventListener('click', function () {
+                document.querySelectorAll('.nlp-filter-btn').forEach(b => b.classList.remove('active'));
+                this.classList.add('active');
+                activeFilter = this.dataset.filter;
+                renderFeed(allRecords);
+            });
+        });
+
+        // ── Bootstrap ─────────────────────────────────────────────────
+        loadRecords();
+        setInterval(loadRecords, 15000);   // auto-refresh every 15s
+    </script>
+    <script src="auth.js"></script>
+</body>
+</html>

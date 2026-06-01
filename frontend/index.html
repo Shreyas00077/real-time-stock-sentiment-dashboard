@@ -1,0 +1,453 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gold Market Sentiment Dashboard</title>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=JetBrains+Mono:wght@300;400;600&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="bg-orb orb-1"></div>
+    <div class="bg-orb orb-2"></div>
+
+    <!-- ═══ LIVE TICKER BAR ═══ -->
+    <div class="ticker-bar">
+        <div class="ticker-track" id="ticker-track">
+            <span class="ticker-item"><span class="ticker-sym">GLD</span> <span class="ticker-val" id="tk-GLD">$218.45</span> <span class="ticker-chg positive" id="tk-GLD-c">+2.34%</span></span>
+            <span class="ticker-sep">|</span>
+            <span class="ticker-item"><span class="ticker-sym">GOLD</span> <span class="ticker-val" id="tk-GOLD">$19.87</span> <span class="ticker-chg positive" id="tk-GOLD-c">+1.45%</span></span>
+            <span class="ticker-sep">|</span>
+            <span class="ticker-item"><span class="ticker-sym">NEM</span> <span class="ticker-val" id="tk-NEM">$45.23</span> <span class="ticker-chg negative" id="tk-NEM-c">-0.87%</span></span>
+            <span class="ticker-sep">|</span>
+            <span class="ticker-item"><span class="ticker-sym">AEM</span> <span class="ticker-val" id="tk-AEM">$78.56</span> <span class="ticker-chg positive" id="tk-AEM-c">+3.12%</span></span>
+            <span class="ticker-sep">|</span>
+            <span class="ticker-item"><span class="ticker-sym">GOLD/oz</span> <span class="ticker-val" id="tk-SPOT">$2,345</span> <span class="ticker-chg positive" id="tk-SPOT-c">+0.45%</span></span>
+            <span class="ticker-sep">|</span>
+            <span class="ticker-item"><span class="ticker-sym">USD/INR</span> <span class="ticker-val" id="tk-FX">₹83.50</span></span>
+            <span class="ticker-sep">|</span>
+            <span class="ticker-item"><span class="ticker-sym">BTC</span> <span class="ticker-val" id="tk-BTC">$67,420</span> <span class="ticker-chg positive" id="tk-BTC-c">+1.2%</span></span>
+            <span class="ticker-sep">|</span>
+            <span class="ticker-item"><span class="ticker-sym">OIL/bbl</span> <span class="ticker-val" id="tk-OIL">$82.30</span> <span class="ticker-chg negative" id="tk-OIL-c">-0.3%</span></span>
+            <!-- duplicate for seamless loop -->
+            <span class="ticker-sep">|</span>
+            <span class="ticker-item"><span class="ticker-sym">GLD</span> <span class="ticker-val" id="tk-GLD2">$218.45</span> <span class="ticker-chg positive" id="tk-GLD2-c">+2.34%</span></span>
+            <span class="ticker-sep">|</span>
+            <span class="ticker-item"><span class="ticker-sym">GOLD</span> <span class="ticker-val" id="tk-GOLD2">$19.87</span> <span class="ticker-chg positive" id="tk-GOLD2-c">+1.45%</span></span>
+            <span class="ticker-sep">|</span>
+            <span class="ticker-item"><span class="ticker-sym">NEM</span> <span class="ticker-val" id="tk-NEM2">$45.23</span> <span class="ticker-chg negative" id="tk-NEM2-c">-0.87%</span></span>
+            <span class="ticker-sep">|</span>
+            <span class="ticker-item"><span class="ticker-sym">AEM</span> <span class="ticker-val" id="tk-AEM2">$78.56</span> <span class="ticker-chg positive" id="tk-AEM2-c">+3.12%</span></span>
+            <span class="ticker-sep">|</span>
+            <span class="ticker-item"><span class="ticker-sym">GOLD/oz</span> <span class="ticker-val" id="tk-SPOT2">$2,345</span> <span class="ticker-chg positive" id="tk-SPOT2-c">+0.45%</span></span>
+            <span class="ticker-sep">|</span>
+            <span class="ticker-item"><span class="ticker-sym">USD/INR</span> <span class="ticker-val" id="tk-FX2">₹83.50</span></span>
+            <span class="ticker-sep">|</span>
+            <span class="ticker-item"><span class="ticker-sym">BTC</span> <span class="ticker-val" id="tk-BTC2">$67,420</span> <span class="ticker-chg positive" id="tk-BTC2-c">+1.2%</span></span>
+            <span class="ticker-sep">|</span>
+            <span class="ticker-item"><span class="ticker-sym">OIL/bbl</span> <span class="ticker-val" id="tk-OIL2">$82.30</span> <span class="ticker-chg negative" id="tk-OIL2-c">-0.3%</span></span>
+        </div>
+    </div>
+
+    <div class="container">
+        <header>
+            <h1>MARKET</h1>
+            <div class="subtitle">Real-Time Stock Sentiment Dashboard</div>
+            <div class="status-bar">
+                <div class="status-item">
+                    <div class="status-dot"></div>
+                    <span>LIVE DATA STREAM</span>
+                </div>
+                <div class="status-item">
+                    <span id="lastUpdate">Updated: --:--:--</span>
+                </div>
+                <div class="status-item" id="market-hours-item">
+                    <span id="marketStatus">Market: OPEN</span>
+                </div>
+                <div class="status-item">
+                    <a href="chart.html" class="nav-btn">📈 Price Chart</a>
+                </div>
+                <div class="status-item">
+                    <a href="nlp.html" class="nav-btn nav-btn-nlp">🧠 Sentiment</a>
+                </div>
+                <div class="status-item">
+                    <a href="alerts.html" class="nav-btn nav-btn-alerts">🔔 Alerts</a>
+                </div>
+                <div class="status-item">
+                    <a href="profile.html" class="nav-btn nav-btn-profile">👤 Profile</a>
+                </div>
+            </div>
+        </header>
+
+        <!-- ═══ MARKET HOURS BAR ═══ -->
+        <div class="market-hours-bar">
+            <div class="mh-item" id="mh-nyse">
+                <div class="mh-dot" id="mh-nyse-dot"></div>
+                <div>
+                    <div class="mh-name">NYSE</div>
+                    <div class="mh-time" id="mh-nyse-time">09:30–16:00 ET</div>
+                </div>
+                <div class="mh-status" id="mh-nyse-status">OPEN</div>
+            </div>
+            <div class="mh-item" id="mh-lse">
+                <div class="mh-dot" id="mh-lse-dot"></div>
+                <div>
+                    <div class="mh-name">LSE</div>
+                    <div class="mh-time" id="mh-lse-time">08:00–16:30 GMT</div>
+                </div>
+                <div class="mh-status" id="mh-lse-status">OPEN</div>
+            </div>
+            <div class="mh-item" id="mh-nse">
+                <div class="mh-dot" id="mh-nse-dot"></div>
+                <div>
+                    <div class="mh-name">NSE</div>
+                    <div class="mh-time" id="mh-nse-time">09:15–15:30 IST</div>
+                </div>
+                <div class="mh-status" id="mh-nse-status">OPEN</div>
+            </div>
+            <div class="mh-item" id="mh-comex">
+                <div class="mh-dot" id="mh-comex-dot"></div>
+                <div>
+                    <div class="mh-name">COMEX</div>
+                    <div class="mh-time" id="mh-comex-time">Gold Futures</div>
+                </div>
+                <div class="mh-status" id="mh-comex-status">24H</div>
+            </div>
+            <div class="mh-spacer"></div>
+            <div class="mh-clock" id="mh-clock">--:--:-- UTC</div>
+        </div>
+
+        <div class="dashboard-grid">
+
+            <!-- Currency Converter -->
+            <div class="converter-section">
+                <div class="converter-title">💱 USD → INR Converter</div>
+                <div class="converter-rate">Live Rate: 1 USD = <span id="liveRate">₹83.50</span></div>
+                <div class="converter-inputs">
+                    <div class="converter-field">
+                        <label>Amount (USD $)</label>
+                        <input type="number" id="usdInput" value="1" min="0" placeholder="Enter USD" />
+                    </div>
+                    <div class="converter-arrow">→</div>
+                    <div class="converter-field">
+                        <label>Amount (INR ₹)</label>
+                        <input type="number" id="inrInput" value="83.50" min="0" placeholder="Enter INR" />
+                    </div>
+                    <div class="converter-result" id="converterResult">₹83.50</div>
+                </div>
+            </div>
+
+            <!-- Market Overview -->
+            <div class="market-overview">
+                <div class="overview-stat">
+                    <div class="overview-label">Gold Spot Price</div>
+                    <div class="overview-value" id="goldSpot">$2,345.67</div>
+                    <div class="inr-spot" id="goldSpotInr">₹1,95,863.45</div>
+                </div>
+                <div class="overview-stat">
+                    <div class="overview-label">Market Sentiment</div>
+                    <div class="overview-value sentiment-positive" id="overallSentiment">BULLISH</div>
+                </div>
+                <div class="overview-stat">
+                    <div class="overview-label">News Volume</div>
+                    <div class="overview-value" id="newsVolume">247</div>
+                </div>
+                <div class="overview-stat">
+                    <div class="overview-label">Social Mentions</div>
+                    <div class="overview-value" id="socialMentions">15.2K</div>
+                </div>
+            </div>
+
+            <!-- ═══ FEAR & GREED + QUICK STATS ROW ═══ -->
+            <div class="fg-stats-row">
+
+                <!-- Fear & Greed Index -->
+                <div class="card fg-card">
+                    <div class="card-header">
+                        <div class="card-title">Fear &amp; Greed Index</div>
+                        <div class="card-badge" id="fg-badge">GREED</div>
+                    </div>
+                    <div class="fg-body">
+                        <div class="fg-arc-wrap">
+                            <svg viewBox="0 0 200 110" class="fg-arc-svg">
+                                <!-- Background arc -->
+                                <path d="M 20 100 A 80 80 0 0 1 180 100" fill="none" stroke="rgba(255,255,255,0.06)" stroke-width="16" stroke-linecap="round"/>
+                                <!-- Coloured arc segments -->
+                                <path d="M 20 100 A 80 80 0 0 1 60 30"  fill="none" stroke="#ff4757" stroke-width="16" stroke-linecap="round" opacity="0.7"/>
+                                <path d="M 60 30  A 80 80 0 0 1 100 20" fill="none" stroke="#ff9f43" stroke-width="16" stroke-linecap="round" opacity="0.7"/>
+                                <path d="M 100 20 A 80 80 0 0 1 140 30" fill="none" stroke="#ffd700" stroke-width="16" stroke-linecap="round" opacity="0.7"/>
+                                <path d="M 140 30 A 80 80 0 0 1 180 100" fill="none" stroke="#00ff88" stroke-width="16" stroke-linecap="round" opacity="0.7"/>
+                                <!-- Needle -->
+                                <line id="fg-needle" x1="100" y1="100" x2="100" y2="28" stroke="#FFD700" stroke-width="3" stroke-linecap="round" transform="rotate(0, 100, 100)" style="transition:transform 1s ease;filter:drop-shadow(0 0 6px rgba(255,215,0,0.8))"/>
+                                <circle cx="100" cy="100" r="6" fill="#FFD700"/>
+                            </svg>
+                            <div class="fg-score" id="fg-score">72</div>
+                            <div class="fg-label" id="fg-label">Greed</div>
+                        </div>
+                        <div class="fg-scale">
+                            <span style="color:#ff4757;">Fear</span>
+                            <span style="color:#ffd700;">Neutral</span>
+                            <span style="color:#00ff88;">Greed</span>
+                        </div>
+                        <div class="fg-components">
+                            <div class="fg-comp"><span>Momentum</span><span class="fg-comp-val positive" id="fg-momentum">+68</span></div>
+                            <div class="fg-comp"><span>Volatility</span><span class="fg-comp-val negative" id="fg-volatility">-12</span></div>
+                            <div class="fg-comp"><span>Volume</span><span class="fg-comp-val positive" id="fg-volume">+45</span></div>
+                            <div class="fg-comp"><span>Trend</span><span class="fg-comp-val positive" id="fg-trend">+81</span></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Quick Market Stats -->
+                <div class="card qs-card">
+                    <div class="card-header">
+                        <div class="card-title">Market Snapshot</div>
+                        <div class="card-badge">Live</div>
+                    </div>
+                    <div class="qs-grid">
+                        <div class="qs-item">
+                            <div class="qs-label">Gold 52W High</div>
+                            <div class="qs-val positive" id="qs-52h">$2,431.00</div>
+                        </div>
+                        <div class="qs-item">
+                            <div class="qs-label">Gold 52W Low</div>
+                            <div class="qs-val negative" id="qs-52l">$1,984.00</div>
+                        </div>
+                        <div class="qs-item">
+                            <div class="qs-label">Gold YTD Return</div>
+                            <div class="qs-val positive" id="qs-ytd">+18.4%</div>
+                        </div>
+                        <div class="qs-item">
+                            <div class="qs-label">DXY (Dollar Index)</div>
+                            <div class="qs-val" id="qs-dxy">104.32</div>
+                        </div>
+                        <div class="qs-item">
+                            <div class="qs-label">10Y Treasury</div>
+                            <div class="qs-val negative" id="qs-10y">4.28%</div>
+                        </div>
+                        <div class="qs-item">
+                            <div class="qs-label">VIX</div>
+                            <div class="qs-val" id="qs-vix">16.4</div>
+                        </div>
+                        <div class="qs-item">
+                            <div class="qs-label">Silver/oz</div>
+                            <div class="qs-val" id="qs-silver">$29.14</div>
+                        </div>
+                        <div class="qs-item">
+                            <div class="qs-label">Gold/Silver Ratio</div>
+                            <div class="qs-val" id="qs-gsr">80.5</div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- Gold Stocks (with sparklines) -->
+            <div class="stocks-grid">
+
+                <div class="stock-card" data-symbol="GLD">
+                    <div class="stock-header">
+                        <div>
+                            <div class="stock-symbol">GLD</div>
+                            <div class="stock-name">SPDR Gold Trust</div>
+                        </div>
+                        <div class="stock-price">
+                            <div class="price-value">$218.45</div>
+                            <div class="inr-price" id="inr-GLD">₹18,240.58</div>
+                            <div class="price-change positive">+2.34%</div>
+                        </div>
+                    </div>
+                    <canvas class="sparkline" id="spark-GLD" height="40"></canvas>
+                    <div class="stock-metrics">
+                        <div class="metric">
+                            <div class="metric-label">Sentiment</div>
+                            <div class="metric-value sentiment-positive">78%</div>
+                        </div>
+                        <div class="metric">
+                            <div class="metric-label">Volume</div>
+                            <div class="metric-value">8.2M</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="stock-card" data-symbol="GOLD">
+                    <div class="stock-header">
+                        <div>
+                            <div class="stock-symbol">GOLD</div>
+                            <div class="stock-name">Barrick Gold Corp</div>
+                        </div>
+                        <div class="stock-price">
+                            <div class="price-value">$19.87</div>
+                            <div class="inr-price" id="inr-GOLD">₹1,659.15</div>
+                            <div class="price-change positive">+1.45%</div>
+                        </div>
+                    </div>
+                    <canvas class="sparkline" id="spark-GOLD" height="40"></canvas>
+                    <div class="stock-metrics">
+                        <div class="metric">
+                            <div class="metric-label">Sentiment</div>
+                            <div class="metric-value sentiment-positive">72%</div>
+                        </div>
+                        <div class="metric">
+                            <div class="metric-label">Volume</div>
+                            <div class="metric-value">12.4M</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="stock-card" data-symbol="NEM">
+                    <div class="stock-header">
+                        <div>
+                            <div class="stock-symbol">NEM</div>
+                            <div class="stock-name">Newmont Corporation</div>
+                        </div>
+                        <div class="stock-price">
+                            <div class="price-value">$45.23</div>
+                            <div class="inr-price" id="inr-NEM">₹3,776.71</div>
+                            <div class="price-change negative">-0.87%</div>
+                        </div>
+                    </div>
+                    <canvas class="sparkline" id="spark-NEM" height="40"></canvas>
+                    <div class="stock-metrics">
+                        <div class="metric">
+                            <div class="metric-label">Sentiment</div>
+                            <div class="metric-value sentiment-neutral">52%</div>
+                        </div>
+                        <div class="metric">
+                            <div class="metric-label">Volume</div>
+                            <div class="metric-value">9.1M</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="stock-card" data-symbol="AEM">
+                    <div class="stock-header">
+                        <div>
+                            <div class="stock-symbol">AEM</div>
+                            <div class="stock-name">Agnico Eagle Mines</div>
+                        </div>
+                        <div class="stock-price">
+                            <div class="price-value">$78.56</div>
+                            <div class="inr-price" id="inr-AEM">₹6,559.76</div>
+                            <div class="price-change positive">+3.12%</div>
+                        </div>
+                    </div>
+                    <canvas class="sparkline" id="spark-AEM" height="40"></canvas>
+                    <div class="stock-metrics">
+                        <div class="metric">
+                            <div class="metric-label">Sentiment</div>
+                            <div class="metric-value sentiment-positive">81%</div>
+                        </div>
+                        <div class="metric">
+                            <div class="metric-label">Volume</div>
+                            <div class="metric-value">3.8M</div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- Sentiment Analysis -->
+            <div class="card sentiment-section">
+                <div class="card-header">
+                    <div class="card-title">News Sentiment Analysis</div>
+                    <div class="card-badge">AI Powered</div>
+                </div>
+                <div class="sentiment-gauge">
+                    <div class="gauge-container">
+                        <div class="gauge-bg"></div>
+                        <div class="gauge-pointer" style="--gauge-rotation: 45deg;"></div>
+                        <div class="gauge-center">68</div>
+                    </div>
+                </div>
+                <div class="news-feed" id="db-news-feed">
+                    <div class="news-item">
+                        <div class="news-title">Gold prices surge as Fed signals rate cuts ahead</div>
+                        <div class="news-meta">
+                            <span>Bloomberg • 15m ago</span>
+                            <span class="news-sentiment sentiment-positive">Bullish 85%</span>
+                        </div>
+                    </div>
+                    <div class="news-item">
+                        <div class="news-title">Central banks continue gold accumulation in Q1</div>
+                        <div class="news-meta">
+                            <span>Reuters • 1h ago</span>
+                            <span class="news-sentiment sentiment-positive">Bullish 78%</span>
+                        </div>
+                    </div>
+                    <div class="news-item">
+                        <div class="news-title">Barrick Gold reports higher quarterly output</div>
+                        <div class="news-meta">
+                            <span>MarketWatch • 2h ago</span>
+                            <span class="news-sentiment sentiment-positive">Bullish 72%</span>
+                        </div>
+                    </div>
+                    <div class="news-item">
+                        <div class="news-title">Dollar strength weighs on gold momentum</div>
+                        <div class="news-meta">
+                            <span>CNBC • 3h ago</span>
+                            <span class="news-sentiment sentiment-negative">Bearish 45%</span>
+                        </div>
+                    </div>
+                    <div class="news-item">
+                        <div class="news-title">Mining sector sees increased investor interest</div>
+                        <div class="news-meta">
+                            <span>Financial Times • 4h ago</span>
+                            <span class="news-sentiment sentiment-positive">Bullish 68%</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Social Media Sentiment -->
+            <div class="card social-section">
+                <div class="card-header">
+                    <div class="card-title">Social Media Sentiment</div>
+                    <div class="card-badge">Live Feed</div>
+                </div>
+                <div class="social-stats">
+                    <div class="social-stat">
+                        <div class="social-stat-value sentiment-positive">67% <span class="trend-indicator">↑</span></div>
+                        <div class="social-stat-label">Positive</div>
+                    </div>
+                    <div class="social-stat">
+                        <div class="social-stat-value sentiment-neutral">21% <span class="trend-indicator">→</span></div>
+                        <div class="social-stat-label">Neutral</div>
+                    </div>
+                    <div class="social-stat">
+                        <div class="social-stat-value sentiment-negative">12% <span class="trend-indicator">↓</span></div>
+                        <div class="social-stat-label">Negative</div>
+                    </div>
+                </div>
+                <div class="news-feed">
+                    <div class="news-item">
+                        <div class="news-title">#Gold breaking key resistance! Technical setup looks amazing 📈</div>
+                        <div class="news-meta"><span>Twitter • @GoldBull247 • 5m ago</span><span class="news-sentiment sentiment-positive">Positive</span></div>
+                    </div>
+                    <div class="news-item">
+                        <div class="news-title">Watching $GLD closely. Volume picking up significantly.</div>
+                        <div class="news-meta"><span>StockTwits • @MarketMaven • 12m ago</span><span class="news-sentiment sentiment-neutral">Neutral</span></div>
+                    </div>
+                    <div class="news-item">
+                        <div class="news-title">BARRICK GOLD looking strong! Added to position $GOLD</div>
+                        <div class="news-meta"><span>Reddit • r/investing • 18m ago</span><span class="news-sentiment sentiment-positive">Positive</span></div>
+                    </div>
+                    <div class="news-item">
+                        <div class="news-title">Gold miners rally continues. Perfect inflation hedge 💰</div>
+                        <div class="news-meta"><span>Twitter • @CommodityKing • 25m ago</span><span class="news-sentiment sentiment-positive">Positive</span></div>
+                    </div>
+                    <div class="news-item">
+                        <div class="news-title">Short-term pullback expected but long-term still bullish</div>
+                        <div class="news-meta"><span>StockTwits • @TechTrader • 32m ago</span><span class="news-sentiment sentiment-neutral">Neutral</span></div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+    <script src="auth.js"></script>
+</body>
+</html>

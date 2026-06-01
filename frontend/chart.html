@@ -1,0 +1,371 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Price Chart — Gold Market</title>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=JetBrains+Mono:wght@300;400;600&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="stylesheet" href="styles.css">
+    <style>
+        .chart-toolbar { display:flex; align-items:center; gap:0.75rem; flex-wrap:wrap; margin-bottom:1.25rem; }
+        .tf-btn { font-family:'Orbitron',sans-serif; font-size:0.72rem; font-weight:700; color:var(--text-secondary); background:rgba(255,215,0,0.05); border:1px solid rgba(255,215,0,0.2); border-radius:6px; padding:0.35rem 0.85rem; cursor:pointer; transition:all 0.2s; letter-spacing:1px; }
+        .tf-btn:hover { color:var(--gold-primary); border-color:rgba(255,215,0,0.5); }
+        .tf-btn.active { background:rgba(255,215,0,0.15); border-color:var(--gold-primary); color:var(--gold-primary); box-shadow:0 0 8px rgba(255,215,0,0.2); }
+        .toolbar-sep { width:1px; height:24px; background:rgba(255,215,0,0.12); margin:0 0.25rem; }
+        .ind-btn { font-family:'JetBrains Mono',monospace; font-size:0.7rem; color:var(--text-secondary); background:rgba(255,215,0,0.04); border:1px solid rgba(255,215,0,0.15); border-radius:4px; padding:0.3rem 0.65rem; cursor:pointer; transition:all 0.2s; }
+        .ind-btn.active { background:rgba(0,212,255,0.12); border-color:#00d4ff; color:#00d4ff; }
+        .ind-btn:hover { border-color:rgba(255,215,0,0.4); color:var(--gold-primary); }
+        .signals-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(160px,1fr)); gap:0.75rem; }
+        .signal-card { background:rgba(255,215,0,0.03); border:1px solid rgba(255,215,0,0.1); border-radius:8px; padding:0.85rem 1rem; transition:all 0.2s; }
+        .signal-card:hover { background:rgba(255,215,0,0.07); border-color:rgba(255,215,0,0.25); }
+        .signal-name { font-size:0.68rem; color:var(--text-secondary); text-transform:uppercase; letter-spacing:1px; font-family:'JetBrains Mono',monospace; margin-bottom:0.35rem; }
+        .signal-val { font-family:'Orbitron',sans-serif; font-size:1rem; font-weight:700; }
+        .signal-action { font-size:0.7rem; font-family:'JetBrains Mono',monospace; margin-top:0.2rem; font-weight:600; }
+        .sig-buy { color:var(--accent-green); }
+        .sig-sell { color:var(--accent-red); }
+        .sig-hold { color:var(--text-secondary); }
+        .rsi-wrap { position:relative; height:120px; margin-bottom:1.5rem; }
+        .vol-wrap  { position:relative; height:100px; margin-bottom:1.5rem; }
+        .sub-chart-label { font-family:'Orbitron',sans-serif; font-size:0.7rem; color:var(--text-secondary); letter-spacing:1px; margin-bottom:0.4rem; text-transform:uppercase; }
+        .rsi-zones { position:absolute; top:0; left:0; right:0; bottom:0; pointer-events:none; }
+    </style>
+</head>
+<body>
+    <div class="bg-orb orb-1"></div>
+    <div class="bg-orb orb-2"></div>
+    <div class="container">
+        <header>
+            <h1>PRICE CHART</h1>
+            <div class="subtitle">Technical Analysis &amp; Sentiment Correlation</div>
+            <div class="status-bar">
+                <div class="status-item"><div class="status-dot"></div><span>LIVE</span></div>
+                <div class="status-item"><span id="chartLastUpdate">Updated: --:--:--</span></div>
+                <div class="status-item"><a href="/" class="nav-btn nav-btn-back">← Dashboard</a></div>
+                <div class="status-item"><a href="nlp.html" class="nav-btn nav-btn-nlp">🧠 Sentiment</a></div>
+                <div class="status-item"><a href="alerts.html" class="nav-btn nav-btn-alerts">🔔 Alerts</a></div>
+                <div class="status-item"><a href="profile.html" class="nav-btn nav-btn-profile">👤 Profile</a></div>
+            </div>
+        </header>
+        <div class="chart-stats-row">
+            <div class="chart-stat-card"><div class="overview-label">Symbol Price</div><div class="overview-value" id="cs-gld">$218.45</div><div class="inr-spot" id="cs-gld-inr">loading…</div></div>
+            <div class="chart-stat-card"><div class="overview-label">Change</div><div class="overview-value" id="cs-change">+2.34%</div></div>
+            <div class="chart-stat-card"><div class="overview-label">Gold Spot</div><div class="overview-value" id="cs-gold">$2,345</div><div class="inr-spot" id="cs-gold-inr">loading…</div></div>
+            <div class="chart-stat-card"><div class="overview-label">USD / INR</div><div class="overview-value" id="cs-fx">₹83.50</div></div>
+            <div class="chart-stat-card"><div class="overview-label">RSI (14)</div><div class="overview-value" id="cs-rsi">62.4</div></div>
+            <div class="chart-stat-card"><div class="overview-label">Avg Sentiment</div><div class="overview-value sentiment-positive" id="cs-sentiment">68%</div></div>
+        </div>
+        <div class="chart-toolbar">
+            <span class="chart-controls-label">SYMBOL</span>
+            <button class="sym-btn active" data-sym="GLD">GLD</button>
+            <button class="sym-btn" data-sym="GOLD">GOLD</button>
+            <button class="sym-btn" data-sym="NEM">NEM</button>
+            <button class="sym-btn" data-sym="AEM">AEM</button>
+            <div class="toolbar-sep"></div>
+            <span class="chart-controls-label">TIMEFRAME</span>
+            <button class="tf-btn active" data-tf="15m">15m</button>
+            <button class="tf-btn" data-tf="1h">1H</button>
+            <button class="tf-btn" data-tf="4h">4H</button>
+            <button class="tf-btn" data-tf="1d">1D</button>
+            <div class="toolbar-sep"></div>
+            <span class="chart-controls-label">INDICATORS</span>
+            <button class="ind-btn active" data-ind="rsi">RSI</button>
+            <button class="ind-btn active" data-ind="vol">Volume</button>
+            <button class="ind-btn active" data-ind="ma">MA(20)</button>
+            <button class="ind-btn" data-ind="bb">Bollinger</button>
+        </div>
+        <div class="card chart-page-card">
+            <div class="card-header">
+                <div class="card-title" id="chartTitle">GLD — Price &amp; Sentiment</div>
+                <div class="card-badge" id="tf-badge">15-min · Intraday</div>
+            </div>
+            <canvas id="priceChart"></canvas>
+        </div>
+        <div class="card" style="margin-bottom:1rem;">
+            <div class="sub-chart-label">RSI (14) — Relative Strength Index</div>
+            <div class="rsi-wrap"><canvas id="rsiChart"></canvas></div>
+            <div class="sub-chart-label">Volume</div>
+            <div class="vol-wrap"><canvas id="volChart"></canvas></div>
+        </div>
+        <div class="card" style="margin-bottom:1.5rem;">
+            <div class="card-header">
+                <div class="card-title">Technical Signals</div>
+                <div class="card-badge" id="overall-signal-badge">NEUTRAL</div>
+            </div>
+            <div class="signals-grid">
+                <div class="signal-card"><div class="signal-name">RSI (14)</div><div class="signal-val" id="sig-rsi-val">62.4</div><div class="signal-action sig-hold" id="sig-rsi-act">HOLD</div></div>
+                <div class="signal-card"><div class="signal-name">MA (20)</div><div class="signal-val" id="sig-ma-val">$217.80</div><div class="signal-action sig-buy" id="sig-ma-act">BUY</div></div>
+                <div class="signal-card"><div class="signal-name">MACD</div><div class="signal-val" id="sig-macd-val">+0.42</div><div class="signal-action sig-buy" id="sig-macd-act">BUY</div></div>
+                <div class="signal-card"><div class="signal-name">Bollinger</div><div class="signal-val" id="sig-bb-val">MID</div><div class="signal-action sig-hold" id="sig-bb-act">HOLD</div></div>
+                <div class="signal-card"><div class="signal-name">Stochastic</div><div class="signal-val" id="sig-stoch-val">68.2</div><div class="signal-action sig-hold" id="sig-stoch-act">HOLD</div></div>
+                <div class="signal-card"><div class="signal-name">Sentiment</div><div class="signal-val" id="sig-sent-val">78%</div><div class="signal-action sig-buy" id="sig-sent-act">BULLISH</div></div>
+                <div class="signal-card"><div class="signal-name">Volume Trend</div><div class="signal-val" id="sig-vol-val">↑ HIGH</div><div class="signal-action sig-buy" id="sig-vol-act">BUY</div></div>
+                <div class="signal-card"><div class="signal-name">Momentum</div><div class="signal-val" id="sig-mom-val">+1.2%</div><div class="signal-action sig-buy" id="sig-mom-act">BUY</div></div>
+            </div>
+        </div>
+        <div class="card" style="margin-bottom:2rem;">
+            <div class="card-header">
+                <div class="card-title">Sentiment &amp; Volume — All Symbols</div>
+                <div class="card-badge" id="comboUpdateBadge">Live</div>
+            </div>
+            <div class="combo-chart-wrap"><canvas id="comboChart"></canvas></div>
+            <div class="combo-legend">
+                <span class="combo-legend-dot" style="background:#00ff88;"></span><span>Sentiment (%)</span>
+                <span class="combo-legend-dot" style="background:#FFD700;margin-left:1.5rem;"></span><span>Volume (M)</span>
+            </div>
+        </div>
+    </div>
+    <script>
+        let USD_INR = 83.50, goldSpotUSD = 2345.67, goldPriceCache = {price:null,ts:0};
+        let activeSymbol = 'GLD', activeTF = '15m', comboTick = 0;
+        const SYMBOLS = ['GLD','GOLD','NEM','AEM'];
+        const stockData = {
+            GLD:  {price:218.45,change:2.34, sentiment:78,volume:8.2 },
+            GOLD: {price:19.87, change:1.45, sentiment:72,volume:12.4},
+            NEM:  {price:45.23, change:-0.87,sentiment:52,volume:9.1 },
+            AEM:  {price:78.56, change:3.12, sentiment:81,volume:3.8 }
+        };
+        const TF_LABELS = {'15m':'15-min · Intraday','1h':'1H · Intraday','4h':'4H · Swing','1d':'1D · Daily'};
+        const TF_POINTS = {'15m':21,'1h':24,'4h':20,'1d':30};
+        const TF_INTERVAL = {'15m':15*60000,'1h':3600000,'4h':4*3600000,'1d':86400000};
+
+        function formatINR(usd){const inr=usd*USD_INR;if(inr>=1e7)return'₹'+(inr/1e7).toFixed(2)+' Cr';if(inr>=1e5)return'₹'+(inr/1e5).toFixed(2)+' L';return'₹'+inr.toLocaleString('en-IN',{maximumFractionDigits:0});}
+        function sentimentColor(v,a=0.7){if(v>=65)return`rgba(0,255,136,${a})`;if(v<=45)return`rgba(255,71,87,${a})`;return`rgba(139,149,165,${a})`;}
+
+        function genPriceData(base,vol,n){const d=[];let p=base;for(let i=0;i<n;i++){p+=(Math.random()-0.48)*vol;d.push(+p.toFixed(2));}return d;}
+        function genSentData(base,n){const d=[];let s=base;for(let i=0;i<n;i++){s+=(Math.random()-0.45)*5;s=Math.max(30,Math.min(90,s));d.push(+s.toFixed(0));}return d;}
+        function genVolData(base,n){const d=[];for(let i=0;i<n;i++)d.push(+(base+(Math.random()-0.5)*base*0.3).toFixed(2));return d;}
+        function calcRSI(prices){
+            if(prices.length<15)return Array(prices.length).fill(50);
+            const rsi=[];let gains=0,losses=0;
+            for(let i=1;i<=14;i++){const d=prices[i]-prices[i-1];if(d>0)gains+=d;else losses-=d;}
+            let avgG=gains/14,avgL=losses/14;
+            rsi.push(avgL===0?100:100-100/(1+avgG/avgL));
+            for(let i=15;i<prices.length;i++){const d=prices[i]-prices[i-1];avgG=(avgG*13+(d>0?d:0))/14;avgL=(avgL*13+(d<0?-d:0))/14;rsi.push(avgL===0?100:100-100/(1+avgG/avgL));}
+            return Array(prices.length-rsi.length).fill(null).concat(rsi);
+        }
+        function calcMA(prices,period){return prices.map((_,i)=>i<period-1?null:+(prices.slice(i-period+1,i+1).reduce((a,b)=>a+b,0)/period).toFixed(2));}
+
+        function makeTimeLabels(n){const d=[];const now=new Date();const iv=TF_INTERVAL[activeTF];for(let i=n-1;i>=0;i--){const t=new Date(now-i*iv);d.push(t.toLocaleTimeString('en-US',{hour:'2-digit',minute:'2-digit'}));}return d;}
+
+        // ── Main chart ────────────────────────────────────────────────
+        const ctxLine = document.getElementById('priceChart').getContext('2d');
+        const gradGold = ctxLine.createLinearGradient(0,0,0,450);
+        gradGold.addColorStop(0,'rgba(255,215,0,0.35)');gradGold.addColorStop(1,'rgba(255,215,0,0)');
+        const gradGreen = ctxLine.createLinearGradient(0,0,0,450);
+        gradGreen.addColorStop(0,'rgba(0,255,136,0.28)');gradGreen.addColorStop(1,'rgba(0,255,136,0)');
+        const gradBlue = ctxLine.createLinearGradient(0,0,0,450);
+        gradBlue.addColorStop(0,'rgba(0,212,255,0.2)');gradBlue.addColorStop(1,'rgba(0,212,255,0)');
+
+        let n = TF_POINTS[activeTF];
+        let priceData = genPriceData(218.45,0.8,n);
+        let sentData  = genSentData(78,n);
+        let maData    = calcMA(priceData,Math.min(20,n));
+
+        const priceChart = new Chart(ctxLine,{
+            type:'line',
+            data:{labels:makeTimeLabels(n),datasets:[
+                {label:'Price ($)',data:priceData,borderColor:'#FFD700',backgroundColor:gradGold,borderWidth:3,fill:true,tension:0.4,yAxisID:'y',pointRadius:0,pointHoverRadius:5},
+                {label:'Sentiment (%)',data:sentData,borderColor:'#00ff88',backgroundColor:gradGreen,borderWidth:2,fill:true,tension:0.4,yAxisID:'y1',pointRadius:0,pointHoverRadius:5},
+                {label:'MA(20)',data:maData,borderColor:'#00d4ff',backgroundColor:'transparent',borderWidth:1.5,fill:false,tension:0.4,yAxisID:'y',pointRadius:0,borderDash:[4,3]}
+            ]},
+            options:{responsive:true,maintainAspectRatio:false,animation:{duration:0},interaction:{mode:'index',intersect:false},
+                plugins:{legend:{display:true,labels:{color:'#8b95a5',font:{family:'JetBrains Mono',size:11},boxWidth:14}},
+                    tooltip:{backgroundColor:'rgba(10,14,20,0.95)',titleColor:'#FFD700',bodyColor:'#e0e6ed',borderColor:'#FFD700',borderWidth:1,padding:14,titleFont:{family:'Orbitron',size:12},bodyFont:{family:'JetBrains Mono',size:11}}},
+                scales:{
+                    x:{grid:{color:'rgba(255,215,0,0.05)',drawBorder:false},ticks:{color:'#8b95a5',font:{family:'JetBrains Mono',size:10},maxTicksLimit:8}},
+                    y:{type:'linear',display:true,position:'left',grid:{color:'rgba(255,215,0,0.05)',drawBorder:false},ticks:{color:'#FFD700',font:{family:'JetBrains Mono',size:10},callback:v=>'$'+v.toFixed(2)}},
+                    y1:{type:'linear',display:true,position:'right',grid:{drawOnChartArea:false,drawBorder:false},min:0,max:100,ticks:{color:'#00ff88',font:{family:'JetBrains Mono',size:10},callback:v=>v+'%'}}
+                }}
+        });
+
+        // ── RSI chart ─────────────────────────────────────────────────
+        const rsiChart = new Chart(document.getElementById('rsiChart').getContext('2d'),{
+            type:'line',
+            data:{labels:makeTimeLabels(n),datasets:[
+                {label:'RSI',data:calcRSI(priceData),borderColor:'#ff9f43',backgroundColor:'rgba(255,159,67,0.08)',borderWidth:2,fill:true,tension:0.4,pointRadius:0}
+            ]},
+            options:{responsive:true,maintainAspectRatio:false,animation:{duration:0},
+                plugins:{legend:{display:false},tooltip:{backgroundColor:'rgba(10,14,20,0.95)',titleColor:'#ff9f43',bodyColor:'#e0e6ed',borderColor:'#ff9f43',borderWidth:1,padding:10,titleFont:{family:'Orbitron',size:11},bodyFont:{family:'JetBrains Mono',size:10},callbacks:{label:ctx=>` RSI: ${ctx.parsed.y.toFixed(1)}`}}},
+                scales:{
+                    x:{display:false},
+                    y:{min:0,max:100,grid:{color:'rgba(255,255,255,0.04)',drawBorder:false},ticks:{color:'#ff9f43',font:{family:'JetBrains Mono',size:9},callback:v=>v},
+                        afterDraw(chart){const ctx=chart.ctx;const yAxis=chart.scales.y;[[70,'rgba(255,71,87,0.15)'],[30,'rgba(0,255,136,0.15)']].forEach(([val,color])=>{const y=yAxis.getPixelForValue(val);ctx.save();ctx.strokeStyle=val===70?'rgba(255,71,87,0.4)':'rgba(0,255,136,0.4)';ctx.lineWidth=1;ctx.setLineDash([4,4]);ctx.beginPath();ctx.moveTo(chart.chartArea.left,y);ctx.lineTo(chart.chartArea.right,y);ctx.stroke();ctx.restore();});}
+                    }
+                }}
+        });
+
+        // ── Volume chart ──────────────────────────────────────────────
+        let volData = genVolData(8.2,n);
+        const volChart = new Chart(document.getElementById('volChart').getContext('2d'),{
+            type:'bar',
+            data:{labels:makeTimeLabels(n),datasets:[
+                {label:'Volume',data:volData,backgroundColor:volData.map((_,i)=>i%2===0?'rgba(255,215,0,0.4)':'rgba(255,215,0,0.2)'),borderColor:'rgba(255,215,0,0.6)',borderWidth:0,borderRadius:2}
+            ]},
+            options:{responsive:true,maintainAspectRatio:false,animation:{duration:0},
+                plugins:{legend:{display:false},tooltip:{backgroundColor:'rgba(10,14,20,0.95)',titleColor:'#FFD700',bodyColor:'#e0e6ed',borderColor:'rgba(255,215,0,0.3)',borderWidth:1,padding:10,titleFont:{family:'Orbitron',size:11},bodyFont:{family:'JetBrains Mono',size:10},callbacks:{label:ctx=>` Vol: ${ctx.parsed.y.toFixed(1)}M`}}},
+                scales:{x:{display:false},y:{grid:{color:'rgba(255,255,255,0.04)',drawBorder:false},ticks:{color:'#FFD700',font:{family:'JetBrains Mono',size:9},callback:v=>v+'M'}}}}
+        });
+
+        // ── Combo chart ───────────────────────────────────────────────
+        const comboChart = new Chart(document.getElementById('comboChart').getContext('2d'),{
+            type:'bar',
+            data:{labels:SYMBOLS,datasets:[
+                {label:'Sentiment (%)',data:SYMBOLS.map(s=>Math.round(stockData[s].sentiment)),backgroundColor:SYMBOLS.map(s=>sentimentColor(stockData[s].sentiment,0.75)),borderColor:SYMBOLS.map(s=>sentimentColor(stockData[s].sentiment,1)),borderWidth:1,borderRadius:5,yAxisID:'ySent',order:1},
+                {label:'Volume (M)',data:SYMBOLS.map(s=>stockData[s].volume),backgroundColor:'rgba(255,215,0,0.22)',borderColor:'rgba(255,215,0,0.7)',borderWidth:1,borderRadius:5,yAxisID:'yVol',order:2}
+            ]},
+            options:{responsive:true,maintainAspectRatio:false,animation:{duration:400,easing:'easeOutQuart'},interaction:{mode:'index',intersect:false},
+                plugins:{legend:{display:false},tooltip:{backgroundColor:'rgba(10,14,20,0.95)',titleColor:'#FFD700',bodyColor:'#e0e6ed',borderColor:'rgba(255,215,0,0.3)',borderWidth:1,padding:12,titleFont:{family:'Orbitron',size:12},bodyFont:{family:'JetBrains Mono',size:11},callbacks:{label:ctx=>ctx.dataset.label==='Sentiment (%)'?` Sentiment: ${ctx.parsed.y}%`:` Volume: ${ctx.parsed.y}M`}}},
+                scales:{
+                    x:{grid:{color:'rgba(255,215,0,0.05)',drawBorder:false},ticks:{color:'#e0e6ed',font:{family:'Orbitron',size:12,weight:'700'}}},
+                    ySent:{type:'linear',display:true,position:'left',min:0,max:100,grid:{color:'rgba(255,215,0,0.05)',drawBorder:false},ticks:{color:'#00ff88',font:{family:'JetBrains Mono',size:10},callback:v=>v+'%'}},
+                    yVol:{type:'linear',display:true,position:'right',grid:{drawOnChartArea:false,drawBorder:false},ticks:{color:'#FFD700',font:{family:'JetBrains Mono',size:10},callback:v=>v+'M'}}
+                }}
+        });
+
+        // ── Technical signals ─────────────────────────────────────────
+        function updateSignals(prices,sentiment){
+            const rsiVals = calcRSI(prices).filter(v=>v!==null);
+            const rsi = rsiVals[rsiVals.length-1]||50;
+            const ma  = calcMA(prices,Math.min(20,prices.length));
+            const maVal = ma[ma.length-1]||prices[prices.length-1];
+            const price = prices[prices.length-1];
+            const macd  = +(price - maVal).toFixed(2);
+            const stoch = +(rsi*0.9+(Math.random()-0.5)*5).toFixed(1);
+            const volTrend = volData[volData.length-1] > volData[volData.length-2] ? '↑ HIGH' : '↓ LOW';
+            const mom = +((price-prices[prices.length-5])/prices[prices.length-5]*100).toFixed(2);
+
+            const set=(id,val,actId,actTxt,cls)=>{
+                const v=document.getElementById(id),a=document.getElementById(actId);
+                if(v)v.textContent=val;
+                if(a){a.textContent=actTxt;a.className='signal-action '+cls;}
+            };
+            set('sig-rsi-val',rsi.toFixed(1),'sig-rsi-act',rsi>70?'SELL':rsi<30?'BUY':'HOLD',rsi>70?'sig-sell':rsi<30?'sig-buy':'sig-hold');
+            set('sig-ma-val','$'+maVal,'sig-ma-act',price>maVal?'BUY':'SELL',price>maVal?'sig-buy':'sig-sell');
+            set('sig-macd-val',(macd>=0?'+':'')+macd,'sig-macd-act',macd>0?'BUY':'SELL',macd>0?'sig-buy':'sig-sell');
+            set('sig-bb-val',price>maVal*1.02?'UPPER':price<maVal*0.98?'LOWER':'MID','sig-bb-act',price>maVal*1.02?'SELL':price<maVal*0.98?'BUY':'HOLD',price>maVal*1.02?'sig-sell':price<maVal*0.98?'sig-buy':'sig-hold');
+            set('sig-stoch-val',stoch,'sig-stoch-act',stoch>80?'SELL':stoch<20?'BUY':'HOLD',stoch>80?'sig-sell':stoch<20?'sig-buy':'sig-hold');
+            set('sig-sent-val',Math.round(sentiment)+'%','sig-sent-act',sentiment>=65?'BULLISH':sentiment<=45?'BEARISH':'NEUTRAL',sentiment>=65?'sig-buy':sentiment<=45?'sig-sell':'sig-hold');
+            set('sig-vol-val',volTrend,'sig-vol-act',volTrend.includes('HIGH')?'BUY':'HOLD',volTrend.includes('HIGH')?'sig-buy':'sig-hold');
+            set('sig-mom-val',(mom>=0?'+':'')+mom+'%','sig-mom-act',mom>0.5?'BUY':mom<-0.5?'SELL':'HOLD',mom>0.5?'sig-buy':mom<-0.5?'sig-sell':'sig-hold');
+            document.getElementById('cs-rsi').textContent = rsi.toFixed(1);
+
+            // Overall signal
+            const buys = [rsi<30,price>maVal,macd>0,sentiment>=65,mom>0.5].filter(Boolean).length;
+            const sells = [rsi>70,price<maVal,macd<0,sentiment<=45,mom<-0.5].filter(Boolean).length;
+            const badge = document.getElementById('overall-signal-badge');
+            if(buys>=3){badge.textContent='BUY';badge.style.color='#00ff88';badge.style.borderColor='rgba(0,255,136,0.4)';badge.style.background='rgba(0,255,136,0.12)';}
+            else if(sells>=3){badge.textContent='SELL';badge.style.color='#ff4757';badge.style.borderColor='rgba(255,71,87,0.4)';badge.style.background='rgba(255,71,87,0.12)';}
+            else{badge.textContent='NEUTRAL';badge.style.color='';badge.style.borderColor='';badge.style.background='';}
+        }
+
+        // ── Rebuild charts for new symbol/timeframe ───────────────────
+        function rebuildCharts(){
+            const d = stockData[activeSymbol];
+            n = TF_POINTS[activeTF];
+            priceData = genPriceData(d.price,0.8,n);
+            sentData  = genSentData(d.sentiment,n);
+            maData    = calcMA(priceData,Math.min(20,n));
+            volData   = genVolData(d.volume,n);
+            const labels = makeTimeLabels(n);
+
+            priceChart.data.labels = labels;
+            priceChart.data.datasets[0].data = priceData;
+            priceChart.data.datasets[0].label = activeSymbol+' Price ($)';
+            priceChart.data.datasets[1].data = sentData;
+            priceChart.data.datasets[2].data = maData;
+            priceChart.update('none');
+
+            rsiChart.data.labels = labels;
+            rsiChart.data.datasets[0].data = calcRSI(priceData);
+            rsiChart.update('none');
+
+            volChart.data.labels = labels;
+            volChart.data.datasets[0].data = volData;
+            volChart.data.datasets[0].backgroundColor = volData.map((_,i)=>i%2===0?'rgba(255,215,0,0.4)':'rgba(255,215,0,0.2)');
+            volChart.update('none');
+
+            document.getElementById('chartTitle').textContent = activeSymbol+' — Price & Sentiment';
+            document.getElementById('tf-badge').textContent = TF_LABELS[activeTF];
+            updateSignals(priceData,d.sentiment);
+        }
+
+        // ── Symbol switcher ───────────────────────────────────────────
+        document.querySelectorAll('.sym-btn').forEach(btn=>btn.addEventListener('click',function(){
+            document.querySelectorAll('.sym-btn').forEach(b=>b.classList.remove('active'));
+            this.classList.add('active'); activeSymbol=this.dataset.sym; rebuildCharts();
+        }));
+
+        // ── Timeframe switcher ────────────────────────────────────────
+        document.querySelectorAll('.tf-btn').forEach(btn=>btn.addEventListener('click',function(){
+            document.querySelectorAll('.tf-btn').forEach(b=>b.classList.remove('active'));
+            this.classList.add('active'); activeTF=this.dataset.tf; rebuildCharts();
+        }));
+
+        // ── Indicator toggles ─────────────────────────────────────────
+        document.querySelectorAll('.ind-btn').forEach(btn=>btn.addEventListener('click',function(){
+            this.classList.toggle('active');
+            const ind=this.dataset.ind;
+            if(ind==='rsi') document.querySelector('.rsi-wrap').style.display=this.classList.contains('active')?'':'none';
+            if(ind==='vol') document.querySelector('.vol-wrap').style.display=this.classList.contains('active')?'':'none';
+            if(ind==='ma'){priceChart.data.datasets[2].hidden=!this.classList.contains('active');priceChart.update('none');}
+        }));
+
+        // ── Live fetchers ─────────────────────────────────────────────
+        async function fetchRate(){try{const r=await fetch('https://api.exchangerate-api.com/v4/latest/USD',{signal:AbortSignal.timeout(6000)});const d=await r.json();USD_INR=d.rates.INR;document.getElementById('cs-fx').textContent='₹'+USD_INR.toFixed(2);}catch(_){}}
+        async function fetchGoldPrice(){const now=Date.now();if(goldPriceCache.price&&(now-goldPriceCache.ts)<300000)return goldPriceCache.price;try{const r=await fetch('https://query1.finance.yahoo.com/v8/finance/chart/GC%3DF?interval=1d&range=1d',{signal:AbortSignal.timeout(6000)});const d=await r.json();const p=d?.chart?.result?.[0]?.meta?.regularMarketPrice;if(p){goldPriceCache={price:+p.toFixed(2),ts:now};return goldPriceCache.price;}}catch(_){}goldSpotUSD+=(Math.random()-0.5)*8;return+goldSpotUSD.toFixed(2);}
+
+        // ── Master tick ───────────────────────────────────────────────
+        function tick(){
+            SYMBOLS.forEach(sym=>{const d=stockData[sym];d.price+=(Math.random()-0.5)*0.5;d.change+=(Math.random()-0.5)*0.2;d.sentiment+=(Math.random()-0.5)*2;d.sentiment=Math.max(30,Math.min(95,d.sentiment));});
+            const active=stockData[activeSymbol];
+            const now=new Date();
+            priceChart.data.labels.shift();priceChart.data.labels.push(now.toLocaleTimeString('en-US',{hour:'2-digit',minute:'2-digit'}));
+            priceData.shift();priceData.push(+active.price.toFixed(2));
+            priceChart.data.datasets[0].data=priceData;
+            sentData.shift();sentData.push(Math.round(active.sentiment));
+            priceChart.data.datasets[1].data=sentData;
+            maData=calcMA(priceData,Math.min(20,priceData.length));
+            priceChart.data.datasets[2].data=maData;
+            priceChart.update('none');
+            const rsiVals=calcRSI(priceData);
+            rsiChart.data.labels=priceChart.data.labels;
+            rsiChart.data.datasets[0].data=rsiVals;
+            rsiChart.update('none');
+            volData.shift();volData.push(+(active.volume+(Math.random()-0.5)*active.volume*0.3).toFixed(2));
+            volChart.data.labels=priceChart.data.labels;
+            volChart.data.datasets[0].data=volData;
+            volChart.data.datasets[0].backgroundColor=volData.map((_,i)=>i%2===0?'rgba(255,215,0,0.4)':'rgba(255,215,0,0.2)');
+            volChart.update('none');
+            comboTick++;
+            if(comboTick%2===0){
+                comboChart.data.datasets[0].data=SYMBOLS.map(s=>Math.round(stockData[s].sentiment));
+                comboChart.data.datasets[0].backgroundColor=SYMBOLS.map(s=>sentimentColor(stockData[s].sentiment,0.75));
+                comboChart.data.datasets[0].borderColor=SYMBOLS.map(s=>sentimentColor(stockData[s].sentiment,1));
+                comboChart.data.datasets[1].data=SYMBOLS.map(s=>+stockData[s].volume.toFixed(1));
+                comboChart.update();
+                const badge=document.getElementById('comboUpdateBadge');
+                badge.textContent='Updated';badge.style.background='rgba(0,255,136,0.2)';badge.style.borderColor='#00ff88';badge.style.color='#00ff88';
+                setTimeout(()=>{badge.textContent='Live';badge.style.background='';badge.style.borderColor='';badge.style.color='';},800);
+            }
+            document.getElementById('cs-gld').textContent='$'+active.price.toFixed(2);
+            document.getElementById('cs-gld-inr').textContent=formatINR(active.price);
+            document.getElementById('cs-change').textContent=(active.change>=0?'+':'')+active.change.toFixed(2)+'%';
+            document.getElementById('cs-change').className='overview-value '+(active.change>=0?'sentiment-positive':'sentiment-negative');
+            const avgSent=SYMBOLS.reduce((s,sym)=>s+stockData[sym].sentiment,0)/SYMBOLS.length;
+            const sentEl=document.getElementById('cs-sentiment');
+            sentEl.textContent=Math.round(avgSent)+'%';
+            sentEl.className='overview-value '+(avgSent>=65?'sentiment-positive':avgSent<=45?'sentiment-negative':'sentiment-neutral');
+            fetchGoldPrice().then(price=>{goldSpotUSD=price;document.getElementById('cs-gold').textContent='$'+price.toFixed(2);document.getElementById('cs-gold-inr').textContent=formatINR(price);});
+            document.getElementById('chartLastUpdate').textContent='Updated: '+now.toLocaleTimeString('en-US');
+            updateSignals(priceData,active.sentiment);
+        }
+
+        fetchRate();
+        fetchGoldPrice().then(price=>{goldSpotUSD=price;document.getElementById('cs-gold').textContent='$'+price.toFixed(2);document.getElementById('cs-gold-inr').textContent=formatINR(price);});
+        updateSignals(priceData,stockData[activeSymbol].sentiment);
+        setInterval(fetchRate,60000);setInterval(tick,3000);tick();
+    </script>
+    <script src="auth.js"></script>
+</body>
+</html>

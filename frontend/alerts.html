@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Market Alerts — Gold Market</title>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=JetBrains+Mono:wght@300;400;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css">
+    <style>
+        .alerts-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; margin-bottom: 1.5rem; }
+        @media(max-width:900px){ .alerts-grid { grid-template-columns: 1fr; } }
+
+        .alert-form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+        @media(max-width:600px){ .alert-form-grid { grid-template-columns: 1fr; } }
+
+        .af-field { display: flex; flex-direction: column; gap: 0.3rem; }
+        .af-label { font-size: 0.68rem; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 1px; font-family: 'JetBrains Mono', monospace; }
+        .af-input, .af-select {
+            background: var(--bg-darker); border: 1px solid rgba(255,215,0,0.2);
+            border-radius: 8px; color: var(--text-primary);
+            font-family: 'JetBrains Mono', monospace; font-size: 0.95rem;
+            padding: 0.65rem 0.9rem; outline: none; transition: border-color 0.2s;
+            width: 100%;
+        }
+        .af-input:focus, .af-select:focus { border-color: var(--gold-primary); box-shadow: 0 0 0 3px rgba(255,215,0,0.1); }
+        .af-select option { background: var(--bg-card); }
+
+        .af-add-btn {
+            font-family: 'Orbitron', sans-serif; font-size: 0.82rem; font-weight: 700;
+            letter-spacing: 1px; color: var(--bg-darker);
+            background: linear-gradient(135deg, var(--gold-primary), var(--gold-dark));
+            border: none; border-radius: 8px; padding: 0.7rem 1.5rem;
+            cursor: pointer; transition: all 0.2s; box-shadow: 0 0 12px rgba(255,215,0,0.3);
+            margin-top: 0.5rem; grid-column: 1 / -1;
+        }
+        .af-add-btn:hover { transform: translateY(-2px); box-shadow: 0 0 22px rgba(255,215,0,0.5); }
+
+        .alert-item {
+            display: flex; align-items: center; gap: 1rem;
+            padding: 1rem 1.1rem; border-radius: 8px;
+            background: rgba(255,215,0,0.03); border: 1px solid rgba(255,215,0,0.1);
+            margin-bottom: 0.75rem; transition: all 0.2s;
+        }
+        .alert-item:hover { background: rgba(255,215,0,0.07); border-color: rgba(255,215,0,0.25); }
+        .alert-item.triggered { border-color: rgba(0,255,136,0.4); background: rgba(0,255,136,0.05); }
+        .alert-item.triggered-red { border-color: rgba(255,71,87,0.4); background: rgba(255,71,87,0.05); }
+
+        .alert-icon { font-size: 1.4rem; flex-shrink: 0; }
+        .alert-info { flex: 1; min-width: 0; }
+        .alert-title { font-size: 0.88rem; font-weight: 600; color: var(--text-primary); }
+        .alert-desc  { font-size: 0.72rem; color: var(--text-secondary); margin-top: 0.2rem; }
+        .alert-status {
+            font-size: 0.68rem; padding: 0.2rem 0.6rem; border-radius: 12px;
+            font-family: 'JetBrains Mono', monospace; text-transform: uppercase; letter-spacing: 1px;
+            white-space: nowrap;
+        }
+        .alert-status.active   { background: rgba(0,255,136,0.15); color: var(--accent-green); border: 1px solid rgba(0,255,136,0.3); }
+        .alert-status.paused   { background: rgba(139,149,165,0.15); color: var(--text-secondary); border: 1px solid rgba(139,149,165,0.3); }
+        .alert-status.fired    { background: rgba(255,215,0,0.15); color: var(--gold-primary); border: 1px solid rgba(255,215,0,0.3); }
+
+        .alert-del-btn {
+            background: rgba(255,71,87,0.1); border: 1px solid rgba(255,71,87,0.2);
+            border-radius: 6px; color: var(--accent-red); font-size: 0.8rem;
+            padding: 0.3rem 0.6rem; cursor: pointer; transition: all 0.2s; flex-shrink: 0;
+        }
+        .alert-del-btn:hover { background: rgba(255,71,87,0.25); }
+
+        .alert-toggle-btn {
+            background: rgba(255,215,0,0.08); border: 1px solid rgba(255,215,0,0.2);
+            border-radius: 6px; color: var(--gold-primary); font-size: 0.75rem;
+            padding: 0.3rem 0.6rem; cursor: pointer; transition: all 0.2s; flex-shrink: 0;
+            font-family: 'JetBrains Mono', monospace;
+        }
+        .alert-toggle-btn:hover { background: rgba(255,215,0,0.18); }
+
+        .ticker-row {
+            display: flex; gap: 1rem; overflow-x: auto; padding-bottom: 0.5rem;
+            scrollbar-width: thin; scrollbar-color: var(--gold-dark) transparent;
+        }
+        .ticker-card {
+            flex-shrink: 0; background: rgba(255,215,0,0.04);
+            border: 1px solid rgba(255,215,0,0.15); border-radius: 10px;
+            padding: 0.85rem 1.25rem; min-width: 140px; text-align: center;
+            transition: all 0.2s;
+        }
+        .ticker-card:hover { border-color: rgba(255,215,0,0.35); background: rgba(255,215,0,0.08); }
+        .ticker-sym { font-family: 'Orbitron', sans-serif; font-size: 1rem; font-weight: 900; color: var(--gold-primary); }
+        .ticker-price { font-size: 1.1rem; font-weight: 600; color: var(--text-primary); margin: 0.25rem 0; }
+        .ticker-chg { font-size: 0.78rem; font-weight: 600; padding: 0.15rem 0.4rem; border-radius: 4px; }
+        .ticker-chg.up   { color: var(--accent-green); background: rgba(0,255,136,0.1); }
+        .ticker-chg.down { color: var(--accent-red);   background: rgba(255,71,87,0.1); }
+
+        .empty-alerts {
+            text-align: center; padding: 2.5rem 1rem;
+            color: var(--text-secondary); font-size: 0.85rem;
+        }
+        .empty-alerts .big-icon { font-size: 2.5rem; margin-bottom: 0.75rem; }
+
+        .af-msg { font-size: 0.8rem; margin-top: 0.5rem; padding: 0.5rem 0.75rem; border-radius: 6px; display: none; }
+        .af-msg.success { color: var(--accent-green); background: rgba(0,255,136,0.1); border: 1px solid rgba(0,255,136,0.25); }
+        .af-msg.error   { color: var(--accent-red);   background: rgba(255,71,87,0.1);  border: 1px solid rgba(255,71,87,0.25); }
+    </style>
+</head>
+<body>
+    <div class="bg-orb orb-1"></div>
+    <div class="bg-orb orb-2"></div>
+
+    <div class="container">
+        <header>
+            <h1>MARKET ALERTS</h1>
+            <div class="subtitle">Price Triggers &amp; Sentiment Notifications</div>
+            <div class="status-bar">
+                <div class="status-item">
+                    <div class="status-dot"></div>
+                    <span id="alerts-live-status">MONITORING</span>
+                </div>
+                <div class="status-item">
+                    <span id="alerts-active-count">0 Active</span>
+                </div>
+                <div class="status-item">
+                    <a href="/" class="nav-btn nav-btn-back">← Dashboard</a>
+                </div>
+                <div class="status-item">
+                    <a href="chart.html" class="nav-btn">📈 Price Chart</a>
+                </div>
+                <div class="status-item">
+                    <a href="nlp.html" class="nav-btn nav-btn-nlp">🧠 Sentiment</a>
+                </div>
+                <div class="status-item">
+                    <a href="profile.html" class="nav-btn nav-btn-profile">👤 Profile</a>
+                </div>
+            </div>
+        </header>
+
+        <!-- Live ticker -->
+        <div class="card" style="margin-bottom:1.5rem;">
+            <div class="card-header">
+                <div class="card-title">Live Prices</div>
+                <div class="card-badge" id="ticker-update">Updating…</div>
+            </div>
+            <div class="ticker-row" id="ticker-row">
+                <div class="ticker-card"><div class="ticker-sym">GLD</div><div class="ticker-price" id="t-GLD">$218.45</div><div class="ticker-chg up" id="tc-GLD">+2.34%</div></div>
+                <div class="ticker-card"><div class="ticker-sym">GOLD</div><div class="ticker-price" id="t-GOLD">$19.87</div><div class="ticker-chg up" id="tc-GOLD">+1.45%</div></div>
+                <div class="ticker-card"><div class="ticker-sym">NEM</div><div class="ticker-price" id="t-NEM">$45.23</div><div class="ticker-chg down" id="tc-NEM">-0.87%</div></div>
+                <div class="ticker-card"><div class="ticker-sym">AEM</div><div class="ticker-price" id="t-AEM">$78.56</div><div class="ticker-chg up" id="tc-AEM">+3.12%</div></div>
+                <div class="ticker-card"><div class="ticker-sym">GOLD/oz</div><div class="ticker-price" id="t-SPOT">$2,345</div><div class="ticker-chg up" id="tc-SPOT">Spot</div></div>
+            </div>
+        </div>
+
+        <div class="alerts-grid">
+
+            <!-- Create alert -->
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-title">🔔 Create Alert</div>
+                    <div class="card-badge">Price &amp; Sentiment</div>
+                </div>
+                <div class="alert-form-grid">
+                    <div class="af-field">
+                        <label class="af-label">Symbol</label>
+                        <select class="af-select" id="af-symbol">
+                            <option value="GLD">GLD — SPDR Gold Trust</option>
+                            <option value="GOLD">GOLD — Barrick Gold</option>
+                            <option value="NEM">NEM — Newmont Corp</option>
+                            <option value="AEM">AEM — Agnico Eagle</option>
+                            <option value="SPOT">GOLD/oz — Spot Price</option>
+                        </select>
+                    </div>
+                    <div class="af-field">
+                        <label class="af-label">Alert Type</label>
+                        <select class="af-select" id="af-type">
+                            <option value="above">Price Above</option>
+                            <option value="below">Price Below</option>
+                            <option value="sentiment_above">Sentiment Above</option>
+                            <option value="sentiment_below">Sentiment Below</option>
+                            <option value="change_pct">% Change Exceeds</option>
+                        </select>
+                    </div>
+                    <div class="af-field">
+                        <label class="af-label">Target Value</label>
+                        <input class="af-input" id="af-value" type="number" step="0.01" placeholder="e.g. 220.00" />
+                    </div>
+                    <div class="af-field">
+                        <label class="af-label">Note (optional)</label>
+                        <input class="af-input" id="af-note" type="text" placeholder="e.g. Take profit level" />
+                    </div>
+                    <button class="af-add-btn" id="af-add-btn">+ ADD ALERT</button>
+                </div>
+                <div class="af-msg" id="af-msg"></div>
+            </div>
+
+            <!-- Alert stats -->
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-title">Alert Summary</div>
+                    <div class="card-badge">Live</div>
+                </div>
+                <div style="display:grid; grid-template-columns:1fr 1fr; gap:1rem;">
+                    <div class="nlp-stat-card">
+                        <div class="nlp-stat-icon">🔔</div>
+                        <div class="overview-value" id="sum-total">0</div>
+                        <div class="overview-label">Total Alerts</div>
+                    </div>
+                    <div class="nlp-stat-card">
+                        <div class="nlp-stat-icon">✅</div>
+                        <div class="overview-value sentiment-positive" id="sum-active">0</div>
+                        <div class="overview-label">Active</div>
+                    </div>
+                    <div class="nlp-stat-card">
+                        <div class="nlp-stat-icon">🎯</div>
+                        <div class="overview-value" style="color:var(--gold-primary);" id="sum-fired">0</div>
+                        <div class="overview-label">Triggered</div>
+                    </div>
+                    <div class="nlp-stat-card">
+                        <div class="nlp-stat-icon">⏸</div>
+                        <div class="overview-value sentiment-neutral" id="sum-paused">0</div>
+                        <div class="overview-label">Paused</div>
+                    </div>
+                </div>
+                <div style="margin-top:1rem; padding:0.85rem; background:rgba(255,215,0,0.04); border-radius:8px; border:1px solid rgba(255,215,0,0.1);">
+                    <div style="font-size:0.72rem; color:var(--text-secondary); margin-bottom:0.4rem; text-transform:uppercase; letter-spacing:1px;">Last Check</div>
+                    <div style="font-size:0.85rem; color:var(--text-primary);" id="last-check">—</div>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- Alert list -->
+        <div class="card" style="margin-bottom:2rem;">
+            <div class="card-header">
+                <div class="card-title">My Alerts</div>
+                <div style="display:flex; gap:0.5rem; align-items:center;">
+                    <button class="nlp-filter-btn active" data-filter="all">All</button>
+                    <button class="nlp-filter-btn" data-filter="active">Active</button>
+                    <button class="nlp-filter-btn" data-filter="fired">Triggered</button>
+                    <button class="nlp-filter-btn" data-filter="paused">Paused</button>
+                </div>
+            </div>
+            <div id="alerts-list">
+                <div class="empty-alerts">
+                    <div class="big-icon">🔔</div>
+                    <div>No alerts yet. Create one above!</div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        // ── Local alert storage (localStorage for persistence) ────────
+        const STORAGE_KEY = 'gm_alerts';
+
+        function loadAlerts() {
+            try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]'); }
+            catch { return []; }
+        }
+
+        function saveAlerts(alerts) {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(alerts));
+        }
+
+        let alerts = loadAlerts();
+        let activeFilter = 'all';
+
+        // ── Live price simulation ─────────────────────────────────────
+        const prices = {
+            GLD:  { price: 218.45, change: 2.34  },
+            GOLD: { price: 19.87,  change: 1.45  },
+            NEM:  { price: 45.23,  change: -0.87 },
+            AEM:  { price: 78.56,  change: 3.12  },
+            SPOT: { price: 2345.67, change: 0.45 },
+        };
+
+        function tickPrices() {
+            Object.keys(prices).forEach(sym => {
+                const d = prices[sym];
+                d.price  += (Math.random() - 0.5) * (sym === 'SPOT' ? 5 : 0.4);
+                d.change += (Math.random() - 0.5) * 0.15;
+                const el = document.getElementById(`t-${sym}`);
+                const ce = document.getElementById(`tc-${sym}`);
+                if (el) el.textContent = sym === 'SPOT' ? '$' + d.price.toFixed(0) : '$' + d.price.toFixed(2);
+                if (ce) {
+                    ce.textContent = (d.change >= 0 ? '+' : '') + d.change.toFixed(2) + '%';
+                    ce.className = 'ticker-chg ' + (d.change >= 0 ? 'up' : 'down');
+                }
+            });
+            document.getElementById('ticker-update').textContent = 'Updated ' + new Date().toLocaleTimeString();
+            checkAlerts();
+        }
+
+        // ── Check alerts against live prices ─────────────────────────
+        function checkAlerts() {
+            let fired = false;
+            alerts.forEach(a => {
+                if (a.status !== 'active') return;
+                const d = prices[a.symbol];
+                if (!d) return;
+                let triggered = false;
+                if (a.type === 'above'           && d.price  > a.value) triggered = true;
+                if (a.type === 'below'           && d.price  < a.value) triggered = true;
+                if (a.type === 'change_pct'      && Math.abs(d.change) > a.value) triggered = true;
+                if (triggered) { a.status = 'fired'; a.firedAt = new Date().toISOString(); fired = true; }
+            });
+            if (fired) { saveAlerts(alerts); renderAlerts(); updateSummary(); }
+            document.getElementById('last-check').textContent = new Date().toLocaleTimeString();
+        }
+
+        // ── Render alerts ─────────────────────────────────────────────
+        function renderAlerts() {
+            const list = document.getElementById('alerts-list');
+            const filtered = activeFilter === 'all' ? alerts : alerts.filter(a => a.status === activeFilter);
+
+            if (!filtered.length) {
+                list.innerHTML = `<div class="empty-alerts"><div class="big-icon">🔔</div><div>${activeFilter === 'all' ? 'No alerts yet. Create one above!' : 'No ' + activeFilter + ' alerts.'}</div></div>`;
+                return;
+            }
+
+            const typeLabels = { above: 'Price >', below: 'Price <', sentiment_above: 'Sentiment >', sentiment_below: 'Sentiment <', change_pct: '% Change >' };
+            const icons = { above: '📈', below: '📉', sentiment_above: '🟢', sentiment_below: '🔴', change_pct: '⚡' };
+
+            list.innerHTML = filtered.map((a, i) => `
+                <div class="alert-item ${a.status === 'fired' ? (a.type === 'below' || a.type === 'sentiment_below' ? 'triggered-red' : 'triggered') : ''}">
+                    <span class="alert-icon">${icons[a.type] || '🔔'}</span>
+                    <div class="alert-info">
+                        <div class="alert-title">${a.symbol} — ${typeLabels[a.type] || a.type} ${a.value}${a.type.includes('sentiment') ? '%' : a.type === 'change_pct' ? '%' : ''}</div>
+                        <div class="alert-desc">${a.note || 'No note'} ${a.firedAt ? '· Triggered at ' + new Date(a.firedAt).toLocaleTimeString() : '· Created ' + new Date(a.createdAt).toLocaleDateString()}</div>
+                    </div>
+                    <span class="alert-status ${a.status}">${a.status}</span>
+                    <button class="alert-toggle-btn" onclick="toggleAlert(${alerts.indexOf(a)})">${a.status === 'paused' ? '▶ Resume' : '⏸ Pause'}</button>
+                    <button class="alert-del-btn" onclick="deleteAlert(${alerts.indexOf(a)})">✕</button>
+                </div>`).join('');
+        }
+
+        function updateSummary() {
+            const total   = alerts.length;
+            const active  = alerts.filter(a => a.status === 'active').length;
+            const fired   = alerts.filter(a => a.status === 'fired').length;
+            const paused  = alerts.filter(a => a.status === 'paused').length;
+            document.getElementById('sum-total').textContent  = total;
+            document.getElementById('sum-active').textContent = active;
+            document.getElementById('sum-fired').textContent  = fired;
+            document.getElementById('sum-paused').textContent = paused;
+            document.getElementById('alerts-active-count').textContent = `${active} Active`;
+        }
+
+        function toggleAlert(idx) {
+            if (alerts[idx].status === 'paused') alerts[idx].status = 'active';
+            else if (alerts[idx].status === 'active') alerts[idx].status = 'paused';
+            saveAlerts(alerts); renderAlerts(); updateSummary();
+        }
+
+        function deleteAlert(idx) {
+            alerts.splice(idx, 1);
+            saveAlerts(alerts); renderAlerts(); updateSummary();
+        }
+
+        // ── Add alert ─────────────────────────────────────────────────
+        document.getElementById('af-add-btn').addEventListener('click', () => {
+            const symbol = document.getElementById('af-symbol').value;
+            const type   = document.getElementById('af-type').value;
+            const value  = parseFloat(document.getElementById('af-value').value);
+            const note   = document.getElementById('af-note').value.trim();
+            const msg    = document.getElementById('af-msg');
+
+            if (isNaN(value) || value <= 0) {
+                msg.textContent = '⚠️ Please enter a valid target value.';
+                msg.className = 'af-msg error'; msg.style.display = 'block';
+                setTimeout(() => msg.style.display = 'none', 3000);
+                return;
+            }
+
+            alerts.push({ symbol, type, value, note, status: 'active', createdAt: new Date().toISOString(), firedAt: null });
+            saveAlerts(alerts);
+            document.getElementById('af-value').value = '';
+            document.getElementById('af-note').value  = '';
+            renderAlerts(); updateSummary();
+
+            msg.textContent = `✅ Alert created for ${symbol}!`;
+            msg.className = 'af-msg success'; msg.style.display = 'block';
+            setTimeout(() => msg.style.display = 'none', 3000);
+        });
+
+        // ── Filter buttons ────────────────────────────────────────────
+        document.querySelectorAll('.nlp-filter-btn').forEach(btn =>
+            btn.addEventListener('click', function() {
+                document.querySelectorAll('.nlp-filter-btn').forEach(b => b.classList.remove('active'));
+                this.classList.add('active');
+                activeFilter = this.dataset.filter;
+                renderAlerts();
+            })
+        );
+
+        // ── Bootstrap ─────────────────────────────────────────────────
+        renderAlerts();
+        updateSummary();
+        tickPrices();
+        setInterval(tickPrices, 3000);
+    </script>
+    <script src="auth.js"></script>
+</body>
+</html>
